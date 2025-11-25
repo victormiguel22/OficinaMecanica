@@ -1,0 +1,202 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam dpi 150
+
+package "modelo" {
+  class Cliente {
+    -id: Long
+    -nome: String
+    -cpf: String
+    -telefone: String
+    -email: String
+    -endereco: String
+    --
+    +toString(): String
+  }
+
+  class Veiculo {
+    -id: Long
+    -placa: String
+    -marca: String
+    -modelo: String
+    -ano: int
+    -cor: String
+    --
+    +toString(): String
+  }
+
+  enum StatusOS {
+    PENDENTE
+    EM_ANDAMENTO
+    CONCLUIDA
+    ENTREGUE
+  }
+
+  class OrdemDeServico {
+    -id: Long
+    -dataEntrada: LocalDate
+    -dataSaida: LocalDate?
+    -descricao: String
+    -servicos: String
+    -valorPecas: double
+    -valorMaoObra: double
+    -status: StatusOS
+    --
+    +getValorTotal(): double
+    +toString(): String
+  }
+}
+
+package "dto" {
+  class ClienteDTO {
+    -id: Long
+    -nome: String
+    -cpf: String
+  }
+
+  class VeiculoDTO {
+    -id: Long
+    -placa: String
+    -modelo: String
+  }
+
+  class OrdemDeServicoDTO {
+    -id: Long
+    -dataEntrada: String
+    -status: StatusOS
+    -valorTotal: double
+  }
+
+  class OrdemDeServicoCadastroDTO {
+    -veiculoId: Long
+    -clienteId: Long
+    -descricao: String
+  }
+
+  class EstatisticasDTO {
+    +totalClientes: int
+    +veiculosEmManutencao: int
+    +faturamentoTotal: double
+    +ordemMaisCara: double
+  }
+
+  class PainelGraficoDTO {
+    -datasetTorta: DefaultPieDataset
+    -datasetBarra: XYSeriesCollection
+    -datasetLinha: XYSeriesCollection
+  }
+}
+
+package "bo" {
+  class ClienteBO {
+    --
+    +salvar(Cliente)
+    +validaCPFUnico(cpf): boolean
+    +validaDadosObrigatorios(Cliente): boolean
+    +listar(): List<ClienteDTO>
+  }
+
+  class VeiculoBO {
+    --
+    +salvar(Veiculo)
+    +validaPlacaFormatoBrasileiro(placa): boolean
+    +validaPlacaUnica(placa): boolean
+  }
+
+  class OrdemDeServicoBO {
+    --
+    +salvar(OrdemDeServico)
+    +mudarStatus(OrdemDeServico, StatusOS)
+    +aplicarDescontoSeClienteVip(OrdemDeServico): double
+  }
+}
+
+package "dao" {
+  class ClienteDAO {
+    -connection: Connection
+    --
+    +salvar(Cliente)
+    +listar(): List<Cliente>
+    +buscarPorId(id): Cliente
+    +buscarPorCpf(cpf): Cliente
+    +atualizar(Cliente)
+    +excluir(id)
+  }
+
+  class VeiculoDAO {
+    -connection: Connection
+    --
+    +salvar(Veiculo)
+    +listar(): List<Veiculo>
+    +buscarPorId(id): Veiculo
+    +buscarPorPlaca(placa): Veiculo
+    +atualizar(Veiculo)
+    +excluir(id)
+  }
+
+  class OrdemServicoDAO {
+    -connection: Connection
+    --
+    +salvar(OrdemDeServico)
+    +listar(): List<OrdemDeServico>
+    +buscarPorId(id): OrdemDeServico
+    +listarPorStatus(status): List<OrdemDeServico>
+    +atualizar(OrdemDeServico)
+    +excluir(id)
+  }
+}
+
+package "servico" {
+  class PainelServico {
+    --
+    +getGraficos(): DashboardGraficoDTO
+    +getEstatisticas(): EstatisticasDTO
+  }
+}
+
+package "util" {
+  class Conexao {
+    {static} +conectar(): Connection
+  }
+}
+
+' ==================== RELACIONAMENTOS ====================
+
+Cliente "1" --> "*" Veiculo : possui >
+Veiculo "1" --> "1" Cliente : pertence a
+OrdemDeServico "1" --> "1" Veiculo : refere-se a
+OrdemDeServico "1" --> "1" Cliente : cliente
+OrdemDeServico --> StatusOS
+
+ClienteBO ..> ClienteDTO
+VeiculoBO ..> VeiculoDTO
+OrdemDeServicoBO ..> OrdemDeServicoDTO
+OrdemDeServicoBO ..> OrdemDeServicoCadastroDTO
+
+ClienteBO --> ClienteDAO
+VeiculoBO --> VeiculoDAO
+OrdemDeServicoBO --> OrdemServicoDAO
+OrdemDeServicoBO --> VeiculoBO : usa
+
+ClienteDAO ..> Cliente
+VeiculoDAO ..> Veiculo
+OrdemServicoDAO ..> OrdemDeServico
+
+PainelServico --> OrdemDeServicoBO
+PainelServico --> ClienteBO
+PainelServico --> VeiculoBO
+PainelServico ..> PainelGraficoDTO
+PainelServico ..> EstatisticasDTO
+
+ClienteDAO ..> Conexao
+VeiculoDAO ..> Conexao
+OrdemServicoDAO ..> Conexao
+
+
+note right of PainelServico
+  Responsável por coletar dados
+  e montar os datasets do JFreeChart
+end note
+
+@enduml
